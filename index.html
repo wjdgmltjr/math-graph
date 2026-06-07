@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Derivative Studio</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--surface:#111118;--panel:#16161f;--border:#2a2a3a;
+  --accent:#7c6af7;--text:#e8e8f0;--muted:#666680;
+  --f0:#7c6af7;--f1:#f76a8a;--f2:#6af7c0;
+}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  padding:14px;min-height:100vh;
+  -webkit-tap-highlight-color:transparent;
+}
+/* ---- layout ---- */
+.layout{display:grid;grid-template-columns:300px 1fr;gap:14px;max-width:1280px;margin:0 auto}
+@media(max-width:800px){.layout{grid-template-columns:1fr}}
+.sidebar{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px}
+.ct{font-size:11px;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:10px;font-weight:600}
+/* ---- inputs ---- */
+.fn-wrap{position:relative}
+.fn-pre{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--accent);pointer-events:none;font-family:monospace}
+input[type=text]{
+  width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:6px;color:var(--text);font-family:monospace;
+  font-size:16px;padding:10px 12px 10px 44px;outline:none;
+  -webkit-appearance:none;appearance:none;
+}
+input[type=number]{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:6px;color:var(--text);font-family:monospace;
+  font-size:16px;padding:9px 10px;outline:none;width:100%;
+  -webkit-appearance:none;appearance:none;
+}
+input:focus{border-color:var(--accent)}
+/* ---- buttons ---- */
+.btn{
+  display:block;width:100%;padding:11px;border:none;border-radius:6px;
+  font-size:14px;font-weight:700;letter-spacing:.05em;
+  background:var(--accent);color:#fff;margin-top:10px;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;
+}
+.btn:active{opacity:.75}
+.ckbtn{
+  flex-shrink:0;padding:9px 11px;border:1px solid;border-radius:5px;
+  font-size:12px;font-weight:700;cursor:pointer;background:transparent;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  user-select:none;-webkit-user-select:none;
+}
+.ck0{border-color:var(--f0);color:var(--f0)}
+.ck1{border-color:var(--f1);color:var(--f1)}
+.ck2{border-color:var(--f2);color:var(--f2)}
+.ckbtn:active{opacity:.6}
+.togbtn{
+  padding:5px 13px;border-radius:20px;font-size:12px;font-weight:600;
+  cursor:pointer;border:1px solid;opacity:.35;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  user-select:none;-webkit-user-select:none;
+}
+.togbtn.on{opacity:1}
+.tg0{border-color:var(--f0);color:var(--f0);background:rgba(124,106,247,.1)}
+.tg1{border-color:var(--f1);color:var(--f1);background:rgba(247,106,138,.1)}
+.tg2{border-color:var(--f2);color:var(--f2);background:rgba(106,247,192,.1)}
+.togbtn:active{opacity:.5}
+/* ---- result display ---- */
+.dbox{
+  font-family:monospace;font-size:12px;padding:8px 10px;
+  border-radius:5px;border-left:3px solid;margin-top:4px;
+  word-break:break-all;line-height:1.6;min-height:30px;
+}
+.d0{border-color:var(--f0);background:rgba(124,106,247,.07);color:var(--f0)}
+.d1{border-color:var(--f1);background:rgba(247,106,138,.07);color:var(--f1)}
+.d2{border-color:var(--f2);background:rgba(106,247,192,.07);color:var(--f2)}
+.sub{font-size:11px;color:var(--muted);margin-top:8px;margin-bottom:3px;display:block}
+/* ---- coord section ---- */
+.coord-sec{margin-top:10px}
+.crow{display:flex;gap:5px;align-items:center;margin:5px 0}
+.crow input{flex:1;min-width:0}
+.crow span{color:var(--muted);font-family:monospace;font-size:14px;flex-shrink:0}
+.rbadge{font-family:monospace;font-size:11px;padding:5px 8px;border-radius:4px;margin-top:4px;display:none;line-height:1.5}
+.rok{background:rgba(106,247,192,.12);color:var(--f2);border:1px solid rgba(106,247,192,.3)}
+.rno{background:rgba(247,106,138,.12);color:var(--f1);border:1px solid rgba(247,106,138,.3)}
+/* ---- graph area ---- */
+.graph-area{display:flex;flex-direction:column;gap:12px}
+.ctrlbar{
+  background:var(--panel);border:1px solid var(--border);border-radius:10px;
+  padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.rwrap{display:flex;gap:6px;align-items:center;margin-left:auto}
+.rwrap label{font-size:11px;color:var(--muted)}
+.rwrap input{width:56px}
+.canvas-wrap{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;width:100%}
+canvas{display:block;width:100%;touch-action:none}
+.legend{display:flex;gap:12px;padding-left:2px;flex-wrap:wrap}
+.li{display:flex;align-items:center;gap:5px;font-family:monospace;font-size:11px}
+.ld{width:20px;height:3px;border-radius:2px}
+.errmsg{
+  font-family:monospace;font-size:12px;color:var(--f1);
+  padding:8px 10px;background:rgba(247,106,138,.08);
+  border:1px solid rgba(247,106,138,.25);border-radius:6px;
+  display:none;margin-top:8px;line-height:1.5;word-break:break-all;
+}
+.hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.7}
+.tolrow{display:flex;align-items:center;gap:8px;margin-top:8px}
+.tolrow label{font-size:11px;color:var(--muted);white-space:nowrap}
+.tolrow input{width:70px}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="sidebar">
+
+    <div class="card">
+      <div class="ct">함수 입력</div>
+      <div class="fn-wrap">
+        <span class="fn-pre">f(x)=</span>
+        <input type="text" id="fnInput" placeholder="x^2 * sin(x)"
+          autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"/>
+      </div>
+      <p class="hint">
+        sin cos tan asin acos atan sinh cosh tanh<br>
+        sqrt abs exp ln log(=log10) | 상수: pi e<br>
+        암묵적 곱 가능: 2x, (1/2)x^2, 2sin(x)
+      </p>
+      <div id="errMsg" class="errmsg"></div>
+      <button class="btn" id="calcBtn">계산 및 그래프</button>
+    </div>
+
+    <div class="card">
+      <div class="ct">도함수 결과</div>
+      <span class="sub">f(x)</span>
+      <div class="dbox d0" id="disp0">—</div>
+      <span class="sub">f'(x)</span>
+      <div class="dbox d1" id="disp1">—</div>
+      <span class="sub">f''(x)</span>
+      <div class="dbox d2" id="disp2">—</div>
+    </div>
+
+    <div class="card">
+      <div class="ct">좌표 통과 확인 (근사)</div>
+      <div class="tolrow">
+        <label>오차 e =</label>
+        <input type="number" id="tol" value="0.05" min="0.0001" step="0.01"/>
+      </div>
+      <div class="coord-sec">
+        <span class="sub" style="color:var(--f0)">f(x) 좌표</span>
+        <div class="crow">
+          <span>(</span><input type="number" id="cx0" placeholder="x" step="any"/>
+          <span>,</span><input type="number" id="cy0" placeholder="y" step="any"/>
+          <span>)</span>
+          <button class="ckbtn ck0" id="ck0">확인</button>
+        </div>
+        <div class="rbadge" id="res0"></div>
+      </div>
+      <div class="coord-sec">
+        <span class="sub" style="color:var(--f1)">f'(x) 좌표</span>
+        <div class="crow">
+          <span>(</span><input type="number" id="cx1" placeholder="x" step="any"/>
+          <span>,</span><input type="number" id="cy1" placeholder="y" step="any"/>
+          <span>)</span>
+          <button class="ckbtn ck1" id="ck1">확인</button>
+        </div>
+        <div class="rbadge" id="res1"></div>
+      </div>
+      <div class="coord-sec">
+        <span class="sub" style="color:var(--f2)">f''(x) 좌표</span>
+        <div class="crow">
+          <span>(</span><input type="number" id="cx2" placeholder="x" step="any"/>
+          <span>,</span><input type="number" id="cy2" placeholder="y" step="any"/>
+          <span>)</span>
+          <button class="ckbtn ck2" id="ck2">확인</button>
+        </div>
+        <div class="rbadge" id="res2"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="graph-area">
+    <div class="ctrlbar">
+      <button class="togbtn tg0 on" id="tog0">f(x)</button>
+      <button class="togbtn tg1 on" id="tog1">f'(x)</button>
+      <button class="togbtn tg2 on" id="tog2">f''(x)</button>
+      <div class="rwrap">
+        <label>x</label>
+        <input type="number" id="xMin" value="-10" step="1"/>
+        <label>~</label>
+        <input type="number" id="xMax" value="10" step="1"/>
+      </div>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="graph"></canvas>
+    </div>
+    <div class="legend">
+      <div class="li"><div class="ld" style="background:var(--f0)"></div><span style="color:var(--f0)">f(x)</span></div>
+      <div class="li"><div class="ld" style="background:var(--f1)"></div><span style="color:var(--f1)">f'(x)</span></div>
+      <div class="li"><div class="ld" style="background:var(--f2)"></div><span style="color:var(--f2)">f''(x)</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== TOKENIZER ===================== */
+function tokenize(src) {
+  var s = src.replace(/\s+/g,''), toks = [], i = 0;
+  while (i < s.length) {
+    var c = s[i];
+    if (/\d/.test(c) || (c==='.' && /\d/.test(s[i+1]||''))) {
+      var num='';
+      while (i<s.length && (/\d/.test(s[i])||s[i]==='.')) num+=s[i++];
+      toks.push({t:'num',v:parseFloat(num)});
+    } else if (/[a-zA-Z]/.test(c)) {
+      var word='';
+      while (i<s.length && /[a-zA-Z]/.test(s[i])) word+=s[i++];
+      var FNS=['sin','cos','tan','asin','acos','atan','sinh','cosh','tanh','sqrt','abs','exp','ln','log'];
+      if (FNS.indexOf(word)!==-1) toks.push({t:'fn',v:word});
+      else if (word==='pi') toks.push({t:'const',v:'pi'});
+      else if (word==='e')  toks.push({t:'const',v:'e'});
+      else if (word==='x')  toks.push({t:'var'});
+      else throw new Error('모르는 식별자: '+word);
+    } else if ('+-*/^()'.indexOf(c)!==-1) {
+      toks.push({t:'op',v:c}); i++;
+    } else throw new Error('모르는 문자: '+c);
+  }
+  // implicit multiplication
+  var out=[];
+  for (var k=0;k<toks.length;k++) {
+    out.push(toks[k]);
+    if (k+1<toks.length) {
+      var a=toks[k], b=toks[k+1];
+      var aEnd  = a.t==='num'||a.t==='var'||a.t==='const'||(a.t==='op'&&a.v===')');
+      var bStart= b.t==='num'||b.t==='var'||b.t==='const'||b.t==='fn'||(b.t==='op'&&b.v==='(');
+      if (aEnd && bStart && !(a.t==='fn') && !(a.t==='op'&&a.v!==')')) out.push({t:'op',v:'*'});
+    }
+  }
+  return out;
+}
+
+/* ===================== PARSER ===================== */
+function parse(src) {
+  var toks=tokenize(src), pos=0;
+  function peek(){return toks[pos];}
+  function eat(type,val){
+    var tk=toks[pos];
+    if(!tk) throw new Error('입력이 끝났습니다');
+    if(type&&tk.t!==type) throw new Error('기대:'+type+' 실제:'+tk.t);
+    if(val!==undefined&&tk.v!==val) throw new Error('기대:'+val+' 실제:'+tk.v);
+    pos++;return tk;
+  }
+  function expr(){return addSub();}
+  function addSub(){
+    var l=mulDiv();
+    while(peek()&&peek().t==='op'&&(peek().v==='+'||peek().v==='-')){
+      var op=eat('op').v,r=mulDiv(); l={t:'binop',op:op,l:l,r:r};
+    }
+    return l;
+  }
+  function mulDiv(){
+    var l=pw();
+    while(peek()&&peek().t==='op'&&(peek().v==='*'||peek().v==='/')){
+      var op=eat('op').v,r=pw(); l={t:'binop',op:op,l:l,r:r};
+    }
+    return l;
+  }
+  function pw(){
+    var l=unary();
+    if(peek()&&peek().t==='op'&&peek().v==='^'){eat('op','^');var r=pw();l={t:'binop',op:'^',l:l,r:r};}
+    return l;
+  }
+  function unary(){
+    if(peek()&&peek().t==='op'&&peek().v==='-'){eat('op','-');return {t:'unary',op:'-',arg:unary()};}
+    if(peek()&&peek().t==='op'&&peek().v==='+'){eat('op','+');return unary();}
+    return atom();
+  }
+  function atom(){
+    var tk=peek();
+    if(!tk) throw new Error('식이 불완전합니다');
+    if(tk.t==='num'){eat('num');return {t:'num',v:tk.v};}
+    if(tk.t==='var'){eat('var');return {t:'var'};}
+    if(tk.t==='const'){eat('const');return {t:'const',name:tk.v};}
+    if(tk.t==='fn'){eat('fn');eat('op','(');var a=expr();eat('op',')');return {t:'call',fn:tk.v,arg:a};}
+    if(tk.t==='op'&&tk.v==='('){eat('op','(');var e=expr();eat('op',')');return e;}
+    throw new Error('파싱 오류: ('+tk.t+' '+tk.v+')');
+  }
+  var r=expr();
+  if(pos!==toks.length) throw new Error('파싱 오류: 남은 입력 있음');
+  return r;
+}
+
+/* ===================== EVAL ===================== */
+function ev(n,x){
+  switch(n.t){
+    case 'num':return n.v;
+    case 'var':return x;
+    case 'const':return n.name==='pi'?Math.PI:Math.E;
+    case 'unary':return -ev(n.arg,x);
+    case 'binop':{
+      var l=ev(n.l,x),r=ev(n.r,x);
+      if(n.op==='+')return l+r;if(n.op==='-')return l-r;
+      if(n.op==='*')return l*r;if(n.op==='/')return l/r;
+      if(n.op==='^')return Math.pow(l,r);break;
+    }
+    case 'call':{
+      var a=ev(n.arg,x);
+      switch(n.fn){
+        case 'sin':return Math.sin(a);case 'cos':return Math.cos(a);
+        case 'tan':return Math.tan(a);case 'asin':return Math.asin(a);
+        case 'acos':return Math.acos(a);case 'atan':return Math.atan(a);
+        case 'sinh':return Math.sinh(a);case 'cosh':return Math.cosh(a);
+        case 'tanh':return Math.tanh(a);case 'sqrt':return Math.sqrt(a);
+        case 'abs':return Math.abs(a);case 'exp':return Math.exp(a);
+        case 'ln':return Math.log(a);case 'log':return Math.log10(a);
+      }
+    }
+  }
+  throw new Error('평가 오류');
+}
+
+/* ===================== DIFF ===================== */
+function Nd(v){return {t:'num',v:v};}
+function isC(n){return n.t==='num'||n.t==='const';}
+function neg(a){return {t:'unary',op:'-',arg:a};}
+function binop(op,l,r){return {t:'binop',op:op,l:l,r:r};}
+function cf(f,a){return {t:'call',fn:f,arg:a};}
+
+function df(n){
+  switch(n.t){
+    case 'num':case 'const':return Nd(0);
+    case 'var':return Nd(1);
+    case 'unary':return neg(df(n.arg));
+    case 'binop':{
+      var l=n.l,r=n.r,dl=df(l),dr=df(r);
+      if(n.op==='+')return binop('+',dl,dr);
+      if(n.op==='-')return binop('-',dl,dr);
+      if(n.op==='*')return binop('+',binop('*',dl,r),binop('*',l,dr));
+      if(n.op==='/') return binop('/',binop('-',binop('*',dl,r),binop('*',l,dr)),binop('^',r,Nd(2)));
+      if(n.op==='^'){
+        if(isC(r)) return binop('*',binop('*',r,binop('^',l,binop('-',r,Nd(1)))),dl);
+        return binop('*',binop('^',l,r),binop('+',binop('*',dr,cf('ln',l)),binop('*',r,binop('/',dl,l))));
+      }
+      break;
+    }
+    case 'call':{
+      var a=n.arg,da=df(a);
+      switch(n.fn){
+        case 'sin':return binop('*',cf('cos',a),da);
+        case 'cos':return binop('*',neg(cf('sin',a)),da);
+        case 'tan':return binop('*',binop('/',Nd(1),binop('^',cf('cos',a),Nd(2))),da);
+        case 'asin':return binop('*',binop('/',Nd(1),cf('sqrt',binop('-',Nd(1),binop('^',a,Nd(2))))),da);
+        case 'acos':return binop('*',neg(binop('/',Nd(1),cf('sqrt',binop('-',Nd(1),binop('^',a,Nd(2)))))),da);
+        case 'atan':return binop('*',binop('/',Nd(1),binop('+',Nd(1),binop('^',a,Nd(2)))),da);
+        case 'sinh':return binop('*',cf('cosh',a),da);
+        case 'cosh':return binop('*',cf('sinh',a),da);
+        case 'tanh':return binop('*',binop('-',Nd(1),binop('^',cf('tanh',a),Nd(2))),da);
+        case 'sqrt':return binop('*',binop('/',Nd(1),binop('*',Nd(2),cf('sqrt',a))),da);
+        case 'abs': return binop('*',binop('/',a,cf('abs',a)),da);
+        case 'exp': return binop('*',cf('exp',a),da);
+        case 'ln':  return binop('*',binop('/',Nd(1),a),da);
+        case 'log': return binop('*',binop('/',Nd(1),binop('*',a,Nd(Math.LN10))),da);
+      }
+    }
+  }
+  throw new Error('미분 오류');
+}
+
+/* ===================== SIMPLIFY ===================== */
+function sp(n){
+  if(!n||typeof n!=='object')return n;
+  switch(n.t){
+    case 'num':case 'var':case 'const':return n;
+    case 'unary':{var a=sp(n.arg);if(a.t==='num')return Nd(-a.v);if(a.t==='unary'&&a.op==='-')return a.arg;return neg(a);}
+    case 'call':return cf(n.fn,sp(n.arg));
+    case 'binop':{
+      var L=sp(n.l),R=sp(n.r);
+      if(L.t==='num'&&R.t==='num'){
+        if(n.op==='+')return Nd(L.v+R.v);if(n.op==='-')return Nd(L.v-R.v);
+        if(n.op==='*')return Nd(L.v*R.v);if(n.op==='/'&&R.v!==0)return Nd(L.v/R.v);
+        if(n.op==='^')return Nd(Math.pow(L.v,R.v));
+      }
+      if(n.op==='+'){if(L.t==='num'&&L.v===0)return R;if(R.t==='num'&&R.v===0)return L;}
+      if(n.op==='-'){if(R.t==='num'&&R.v===0)return L;if(L.t==='num'&&L.v===0)return neg(R);}
+      if(n.op==='*'){
+        if(L.t==='num'&&L.v===0)return Nd(0);if(R.t==='num'&&R.v===0)return Nd(0);
+        if(L.t==='num'&&L.v===1)return R;if(R.t==='num'&&R.v===1)return L;
+        if(L.t==='num'&&L.v===-1)return neg(R);if(R.t==='num'&&R.v===-1)return neg(L);
+      }
+      if(n.op==='/'){if(L.t==='num'&&L.v===0)return Nd(0);if(R.t==='num'&&R.v===1)return L;}
+      if(n.op==='^'){
+        if(R.t==='num'&&R.v===0)return Nd(1);if(R.t==='num'&&R.v===1)return L;
+        if(L.t==='num'&&L.v===1)return Nd(1);if(L.t==='num'&&L.v===0)return Nd(0);
+      }
+      return binop(n.op,L,R);
+    }
+  }
+  return n;
+}
+function spN(n){for(var i=0;i<5;i++)n=sp(n);return n;}
+
+/* ===================== TO STRING ===================== */
+function ns(n,pp){
+  pp=pp||0;
+  switch(n.t){
+    case 'num':{var s=parseFloat(n.v.toFixed(6)).toString();return n.v<0&&pp>0?'('+s+')':s;}
+    case 'var':return 'x';
+    case 'const':return n.name==='pi'?'pi':'e';
+    case 'unary':return '(-'+ns(n.arg,5)+')';
+    case 'call':return n.fn+'('+ns(n.arg,0)+')';
+    case 'binop':{var p={'+':1,'-':1,'*':2,'/':2,'^':3}[n.op]||0;var ex=ns(n.l,p)+' '+n.op+' '+ns(n.r,p);return p<pp?'('+ex+')':ex;}
+  }
+  return '?';
+}
+
+/* ===================== CANVAS ===================== */
+var fns=[null,null,null],vis=[true,true,true],mks=[null,null,null];
+var CLR=['#7c6af7','#f76a8a','#6af7c0'];
+var cv,ctx;
+
+function getWH(){
+  var wrap=document.getElementById('canvasWrap');
+  var W=wrap.clientWidth||600;
+  var H=Math.max(280,Math.min(480,W*0.55));
+  return{W:W,H:H};
+}
+function resize(){
+  var s=getWH(),dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(s.W*dpr);cv.height=Math.round(s.H*dpr);
+  cv.style.width=s.W+'px';cv.style.height=s.H+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);return s;
+}
+function empty(){
+  var s=resize();
+  ctx.fillStyle='#16161f';ctx.fillRect(0,0,s.W,s.H);
+  ctx.fillStyle='#3a3a55';ctx.font='13px monospace';ctx.textAlign='center';
+  ctx.fillText('함수를 입력하고 계산 버튼을 누르세요',s.W/2,s.H/2);
+}
+function niceStep(range,target){
+  var rough=range/target,pow=Math.pow(10,Math.floor(Math.log10(rough)));
+  return([1,2,2.5,5,10].find(function(n){return n*pow>=rough;})||10)*pow;
+}
+function fmt(n){
+  if(!isFinite(n))return String(n);
+  if(Math.abs(n)>=10000||(Math.abs(n)<0.001&&n!==0))return n.toExponential(2);
+  return parseFloat(n.toFixed(4)).toString();
+}
+function redraw(){
+  var s=resize(),W=s.W,H=s.H;
+  var xMin=parseFloat(document.getElementById('xMin').value);
+  var xMax=parseFloat(document.getElementById('xMax').value);
+  if(isNaN(xMin)||isNaN(xMax)||xMin>=xMax)return;
+  var NS=700,yArr=[];
+  for(var ci=0;ci<3;ci++){
+    if(!vis[ci]||!fns[ci])continue;
+    for(var i=0;i<=NS;i++){
+      var xv=xMin+(xMax-xMin)*i/NS;
+      try{var yv=fns[ci](xv);if(isFinite(yv)&&Math.abs(yv)<1e7)yArr.push(yv);}catch(e){}
+    }
+  }
+  var yMin,yMax;
+  if(yArr.length>0){
+    yMin=Math.min.apply(null,yArr);yMax=Math.max.apply(null,yArr);
+    var pad=(yMax-yMin)*0.12||1;yMin-=pad;yMax+=pad;
+  }else{yMin=-5;yMax=5;}
+  function tx(x){return(x-xMin)/(xMax-xMin)*W;}
+  function ty(y){return(1-(y-yMin)/(yMax-yMin))*H;}
+  ctx.fillStyle='#16161f';ctx.fillRect(0,0,W,H);
+  var xSt=niceStep(xMax-xMin,10),ySt=niceStep(yMax-yMin,8);
+  ctx.strokeStyle='#1e1e2e';ctx.lineWidth=1;
+  for(var xg=Math.ceil(xMin/xSt)*xSt;xg<=xMax+1e-9;xg+=xSt){ctx.beginPath();ctx.moveTo(tx(xg),0);ctx.lineTo(tx(xg),H);ctx.stroke();}
+  for(var yg=Math.ceil(yMin/ySt)*ySt;yg<=yMax+1e-9;yg+=ySt){ctx.beginPath();ctx.moveTo(0,ty(yg));ctx.lineTo(W,ty(yg));ctx.stroke();}
+  ctx.strokeStyle='#3a3a55';ctx.lineWidth=1.5;
+  if(yMin<=0&&yMax>=0){ctx.beginPath();ctx.moveTo(0,ty(0));ctx.lineTo(W,ty(0));ctx.stroke();}
+  if(xMin<=0&&xMax>=0){ctx.beginPath();ctx.moveTo(tx(0),0);ctx.lineTo(tx(0),H);ctx.stroke();}
+  ctx.fillStyle='#4a4a65';ctx.font='10px monospace';
+  ctx.textAlign='center';
+  for(var xl=Math.ceil(xMin/xSt)*xSt;xl<=xMax+1e-9;xl+=xSt){
+    if(Math.abs(xl)<xSt*0.01)continue;
+    ctx.fillText(fmt(xl),tx(xl),Math.min(Math.max(ty(0),4),H-14)+12);
+  }
+  ctx.textAlign='right';
+  for(var yl=Math.ceil(yMin/ySt)*ySt;yl<=yMax+1e-9;yl+=ySt){
+    if(Math.abs(yl)<ySt*0.01)continue;
+    ctx.fillText(fmt(yl),Math.min(Math.max(tx(0),4),W-4)-4,ty(yl)+4);
+  }
+  for(var ci2=2;ci2>=0;ci2--){
+    if(!vis[ci2]||!fns[ci2])continue;
+    ctx.strokeStyle=CLR[ci2];ctx.lineWidth=ci2===0?2.5:1.8;ctx.lineJoin='round';
+    ctx.beginPath();var pen=false,py=null;
+    for(var i2=0;i2<=NS;i2++){
+      var xx=xMin+(xMax-xMin)*i2/NS,yy;
+      try{yy=fns[ci2](xx);}catch(e){pen=false;continue;}
+      if(!isFinite(yy)||Math.abs(yy)>1e7){pen=false;py=null;continue;}
+      if(py!==null&&Math.abs(yy-py)>(yMax-yMin)*2.5){pen=false;}
+      if(!pen){ctx.moveTo(tx(xx),ty(yy));pen=true;}else ctx.lineTo(tx(xx),ty(yy));
+      py=yy;
+    }
+    ctx.stroke();
+  }
+  for(var mi=0;mi<3;mi++){
+    if(!mks[mi])continue;
+    var m=mks[mi],mcx=tx(m.x),mcy=ty(m.y);
+    ctx.beginPath();ctx.arc(mcx,mcy,6,0,Math.PI*2);
+    ctx.fillStyle=m.hit?CLR[mi]:'#f76a8a';ctx.globalAlpha=0.9;ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle='#e8e8f0';ctx.font='10px monospace';ctx.textAlign='left';
+    ctx.fillText('('+fmt(m.x)+', '+fmt(m.y)+')',mcx+9,mcy-5);
+  }
+}
+
+/* ===================== APP ===================== */
+function showErr(msg){var el=document.getElementById('errMsg');el.textContent=msg;el.style.display='block';}
+function hideErr(){document.getElementById('errMsg').style.display='none';}
+
+function compute(){
+  hideErr();
+  var raw=document.getElementById('fnInput').value.trim();
+  if(!raw){showErr('함수를 입력하세요.');return;}
+  try{
+    var a0=parse(raw),a1=spN(df(a0)),a2=spN(df(a1));
+    fns[0]=function(x){return ev(a0,x);};
+    fns[1]=function(x){return ev(a1,x);};
+    fns[2]=function(x){return ev(a2,x);};
+    document.getElementById('disp0').textContent=ns(a0);
+    document.getElementById('disp1').textContent=ns(a1);
+    document.getElementById('disp2').textContent=ns(a2);
+    mks=[null,null,null];
+    for(var i=0;i<3;i++)document.getElementById('res'+i).style.display='none';
+    redraw();
+  }catch(e){showErr('오류: '+e.message);}
+}
+
+function checkCoord(ci){
+  var xv=parseFloat(document.getElementById('cx'+ci).value);
+  var yv=parseFloat(document.getElementById('cy'+ci).value);
+  var resEl=document.getElementById('res'+ci);
+  var tol=parseFloat(document.getElementById('tol').value)||0.05;
+  if(!fns[ci]){resEl.textContent='먼저 함수를 계산하세요.';resEl.className='rbadge rno';resEl.style.display='block';return;}
+  if(isNaN(xv)||isNaN(yv)){resEl.textContent='x, y 값을 입력하세요.';resEl.className='rbadge rno';resEl.style.display='block';return;}
+  var actual;
+  try{actual=fns[ci](xv);}catch(e){resEl.textContent='x='+xv+' 에서 계산 불가';resEl.className='rbadge rno';resEl.style.display='block';return;}
+  var d=Math.abs(actual-yv),hit=d<=tol;
+  mks[ci]={x:xv,y:yv,hit:hit};
+  resEl.textContent=hit?'통과 - 실제값 ~ '+fmt(actual)+', 오차 '+fmt(d):'불통과 - 실제값 ~ '+fmt(actual)+', 오차 '+fmt(d)+' > e('+tol+')';
+  resEl.className='rbadge '+(hit?'rok':'rno');
+  resEl.style.display='block';
+  redraw();
+}
+
+function toggleCurve(ci){
+  vis[ci]=!vis[ci];
+  var b=document.getElementById('tog'+ci);
+  if(vis[ci])b.classList.add('on');else b.classList.remove('on');
+  redraw();
+}
+
+/* ===================== INIT ===================== */
+window.addEventListener('load', function(){
+  cv=document.getElementById('graph');
+  ctx=cv.getContext('2d');
+
+  document.getElementById('calcBtn').addEventListener('click', compute);
+  document.getElementById('fnInput').addEventListener('keydown', function(e){if(e.key==='Enter')compute();});
+
+  document.getElementById('tog0').addEventListener('click',function(){toggleCurve(0);});
+  document.getElementById('tog1').addEventListener('click',function(){toggleCurve(1);});
+  document.getElementById('tog2').addEventListener('click',function(){toggleCurve(2);});
+
+  document.getElementById('ck0').addEventListener('click',function(){checkCoord(0);});
+  document.getElementById('ck1').addEventListener('click',function(){checkCoord(1);});
+  document.getElementById('ck2').addEventListener('click',function(){checkCoord(2);});
+
+  document.getElementById('xMin').addEventListener('input',redraw);
+  document.getElementById('xMax').addEventListener('input',redraw);
+
+  window.addEventListener('resize',redraw);
+  empty();
+});
+</script>
+</body>
+</html>
